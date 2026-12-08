@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #e9e6e0;
+  --color-plinth: #edeae4;
+  --color-ink: #1b1b19;
+  --color-muted: #7a766e;
+  --color-night: #14161a;
+  --color-lamp: #ffd58a;
+}
+
+@theme inline {
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-year), ui-serif, Georgia, serif;
+  --font-mono: var(--font-num), ui-monospace, monospace;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
