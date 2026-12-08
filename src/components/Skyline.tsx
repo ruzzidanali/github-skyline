@@ -5,6 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import type { Day, Profile, YearData } from "@/lib/skyline/types";
 import { FlatGraph } from "@/components/ui/FlatGraph";
+import { ErrorPanel } from "@/components/ui/ErrorPanel";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { YearTimeline } from "@/components/ui/YearTimeline";
+import type { ErrorCode } from "@/lib/skyline/errorCopy";
 
 const SkylineScene = dynamic(() => import("@/components/scene/SkylineScene"), { ssr: false });
 
@@ -20,10 +24,14 @@ function hasWebGL(): boolean {
 }
 
 export function Skyline({ initial, profile }: Props) {
-  const [year] = useState(initial);
+  const [year, setYear] = useState(initial);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<{ code: ErrorCode; year: number } | null>(null);
+  const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const years = [...new Set([...initial.years, initial.year])].sort((a, b) => a - b);
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [, setHovered] = useState<Day | null>(null);
+  const [hovered, setHovered] = useState<Day | null>(null);
   const totalEl = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -47,8 +55,27 @@ export function Skyline({ initial, profile }: Props) {
     };
   }, [year.total, reducedMotion]);
 
+  // Switch years: keep the current city on screen until the new data arrives.
+  const changeYear = async (target: number) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/skyline?year=${target}`);
+      const body = await res.json();
+      if (!res.ok) throw body.error ?? "UPSTREAM";
+      setYear(body as YearData);
+    } catch (code) {
+      setError({ code: (typeof code === "string" ? code : "UPSTREAM") as ErrorCode, year: target });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <main className="relative h-svh w-full overflow-hidden bg-paper">
+    <main
+      className="relative h-svh w-full overflow-hidden bg-paper"
+      onPointerMove={(e) => setPointer({ x: e.clientX, y: e.clientY })}
+    >
       {webgl && (
         <SkylineScene year={year} login={profile.login} reducedMotion={reducedMotion} onHover={setHovered} />
       )}
@@ -70,6 +97,18 @@ export function Skyline({ initial, profile }: Props) {
           </p>
         </div>
       </header>
+
+      <footer className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 p-6 md:p-10">
+        <YearTimeline years={years} value={year.year} loading={loading} onChange={changeYear} />
+      </footer>
+
+      {error && (
+        <div className="absolute inset-x-0 top-1/3 px-6">
+          <ErrorPanel code={error.code} onRetry={() => changeYear(error.year)} />
+        </div>
+      )}
+
+      <Tooltip day={hovered} x={pointer.x} y={pointer.y} />
     </main>
   );
 }
