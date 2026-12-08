@@ -16,6 +16,7 @@ type Props = {
   mode: "studio" | "night";
   reducedMotion: boolean;
   onHover: (day: Day | null) => void;
+  onCanvas?: (canvas: HTMLCanvasElement) => void;
 };
 
 /** The architect's model: white city on a light plinth under a warm studio key light. */
@@ -63,7 +64,7 @@ function Lighting({ mode }: { mode: "studio" | "night" }) {
   );
 }
 
-export default function SkylineScene({ year, login, mode, reducedMotion, onHover }: Props) {
+export default function SkylineScene({ year, login, mode, reducedMotion, onHover, onCanvas }: Props) {
   const { width, depth } = layoutCity(year);
   return (
     <Canvas
@@ -72,6 +73,7 @@ export default function SkylineScene({ year, login, mode, reducedMotion, onHover
       camera={{ position: [0, 60, 40], fov: 30, near: 0.5, far: 600 }}
       gl={{ antialias: true, preserveDrawingBuffer: true }}
       style={{ position: "absolute", inset: 0 }}
+      onCreated={({ gl }) => onCanvas?.(gl.domElement)}
     >
       <Lighting mode={mode} />
       <City year={year} login={login} night={mode === "night"} reducedMotion={reducedMotion} onHover={onHover} />

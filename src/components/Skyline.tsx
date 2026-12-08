@@ -12,6 +12,8 @@ import type { ErrorCode } from "@/lib/skyline/errorCopy";
 import { StatsPanel } from "@/components/ui/StatsPanel";
 import { ModeToggle, type Mode } from "@/components/ui/ModeToggle";
 import { computeStats } from "@/lib/skyline/stats";
+import { ExportMenu } from "@/components/ui/ExportMenu";
+import { download, posterFileName, renderPoster } from "@/lib/export/poster";
 
 const SkylineScene = dynamic(() => import("@/components/scene/SkylineScene"), { ssr: false });
 
@@ -37,6 +39,29 @@ export function Skyline({ initial, profile, today }: Props) {
   const [hovered, setHovered] = useState<Day | null>(null);
   const [mode, setMode] = useState<Mode>("studio");
   const stats = useMemo(() => computeStats(year, today), [year, today]);
+  const canvas = useRef<HTMLCanvasElement | null>(null);
+  const [busy, setBusy] = useState<"poster" | "stl" | null>(null);
+
+  const exportPoster = async () => {
+    if (!canvas.current) return;
+    setBusy("poster");
+    try {
+      const blob = await renderPoster(canvas.current, { login: profile.login, year: year.year, total: year.total, mode });
+      download(blob, posterFileName(profile.login, year.year, "png"));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const exportStl = async () => {
+    setBusy("stl");
+    try {
+      const { buildPrintable, toSTL } = await import("@/lib/export/stl"); // three exporters load on demand
+      download(toSTL(buildPrintable(year)), posterFileName(profile.login, year.year, "stl"));
+    } finally {
+      setBusy(null);
+    }
+  };
   const totalEl = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -84,7 +109,7 @@ export function Skyline({ initial, profile, today }: Props) {
       onPointerMove={(e) => setPointer({ x: e.clientX, y: e.clientY })}
     >
       {webgl && (
-        <SkylineScene year={year} login={profile.login} mode={mode} reducedMotion={reducedMotion} onHover={setHovered} />
+        <SkylineScene year={year} login={profile.login} mode={mode} reducedMotion={reducedMotion} onHover={setHovered} onCanvas={(c) => (canvas.current = c)} />
       )}
       {webgl === false && (
         <div className="grid h-full place-items-center">
@@ -109,6 +134,7 @@ export function Skyline({ initial, profile, today }: Props) {
         <div className="flex flex-wrap items-center justify-center gap-3">
           <YearTimeline years={years} value={year.year} loading={loading} onChange={changeYear} />
           <ModeToggle value={mode} onChange={setMode} />
+          {webgl && <ExportMenu onPoster={exportPoster} onStl={exportStl} busy={busy} />}
         </div>
       </footer>
 
