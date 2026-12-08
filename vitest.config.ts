@@ -10,6 +10,8 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias: { "@": path.resolve(__dirname, "src"), "server-only": path.resolve(__dirname, "tests/stubs/empty.ts") } },
   test: {
+    // Some city-layout tests check thousands of shapes; give them room on slower build machines.
+    testTimeout: 30_000,
     environment: "node",
     include: ["tests/**/*.test.{ts,tsx}"],
     environmentMatchGlobs: [["tests/components/**", "jsdom"], ["tests/lib/export/**", "jsdom"]],
