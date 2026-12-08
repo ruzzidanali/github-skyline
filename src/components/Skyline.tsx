@@ -160,7 +160,7 @@ export function Skyline({ initial, profile, today }: Props) {
         <div className="text-right">
           <p className="font-serif text-6xl font-light leading-none md:text-8xl">{year.year}</p>
           <p className="mt-2 font-mono text-sm text-muted">
-            <span ref={totalEl} className="tabular-nums">0</span> contributions
+            <span ref={totalEl} className="tabular-nums">{year.total.toLocaleString()}</span> contributions
           </p>
         </div>
       </header>

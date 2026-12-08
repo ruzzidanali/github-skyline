@@ -4,7 +4,7 @@ A year of code, built as an architect's model. Every day on GitHub becomes a
 building; the busier the day, the taller it stands. White matte towers on a
 light plinth, soft studio shadows, and a night mode where busy days light up.
 
-**Live:** https://github-skyline.vercel.app
+**Live:** https://github-skyline-delta.vercel.app
 
 ## Features
 
