@@ -11,6 +11,8 @@ export const KIT = {
   "police": { file: "cars", size: [1.5, 1.3, 3.1] },
   "hatchback-sports": { file: "cars", size: [1.3, 1.1, 2.85] },
   "delivery": { file: "cars", size: [1.5, 1.65, 3.25] },
+  "race": { file: "cars", size: [1.3, 0.733, 2.56] },
+  "race-future": { file: "cars", size: [1.2, 0.833, 2.66] },
   "building-a": { file: "shops", size: [0.884, 1.293, 0.94] },
   "building-b": { file: "shops", size: [0.97, 1.293, 0.94] },
   "building-c": { file: "shops", size: [0.884, 0.893, 1.09] },

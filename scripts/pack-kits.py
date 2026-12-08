@@ -14,7 +14,7 @@ import sys
 import numpy as np
 
 KITS = {
-    "cars": ("car", ["sedan", "taxi", "suv", "van", "police", "hatchback-sports", "delivery"]),
+    "cars": ("car", ["sedan", "taxi", "suv", "van", "police", "hatchback-sports", "delivery", "race", "race-future"]),
     "shops": (
         "com",
         [f"building-{c}" for c in "abcdefgh"]

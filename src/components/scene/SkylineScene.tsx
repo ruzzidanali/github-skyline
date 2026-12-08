@@ -9,6 +9,7 @@ import { layoutCity } from "@/lib/skyline/layout";
 import type { Day, YearData } from "@/lib/skyline/types";
 import { City } from "./City";
 import { CameraRig } from "./CameraRig";
+import { VIEW_LIMITS, type View } from "@/lib/camera/explore";
 import { Surroundings, useDensity } from "./Surroundings";
 import { Traffic } from "./Traffic";
 import type { Density } from "@/lib/city/generate";
@@ -17,6 +18,8 @@ type Props = {
   year: YearData;
   login: string;
   mode: "studio" | "night";
+  /** Board keeps the camera on the board; Explore lets it roam the whole map. */
+  view: View;
   reducedMotion: boolean;
   onHover: (day: Day | null) => void;
   onCanvas?: (canvas: HTMLCanvasElement) => void;
@@ -29,12 +32,16 @@ const LIGHT = {
 };
 
 /** How far past the camera's focus the fog starts and where it fully hides the city. */
-const FOG = { full: { near: 30, far: 120 }, lite: { near: 20, far: 80 } };
+const FOG = { full: { near: 30, far: 120 }, lite: { near: 20, far: 80 }, explore: { near: 70, far: 260 } };
+/** The key light's offset from what the camera looks at, so shadows follow you around the map. */
+const KEY_OFFSET = new THREE.Vector3(-22, 34, 26);
+const ORIGIN = new THREE.Vector3();
 
 /** Eases background, fog and lights toward the current mode every frame. */
-function Lighting({ mode, density }: { mode: "studio" | "night"; density: Density }) {
+function Lighting({ mode, density, view }: { mode: "studio" | "night"; density: Density; view: View }) {
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
+  const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3 } | null;
   const hemi = useRef<THREE.HemisphereLight>(null);
   const key = useRef<THREE.DirectionalLight>(null);
   const moon = useRef<THREE.DirectionalLight>(null);
@@ -47,9 +54,17 @@ function Lighting({ mode, density }: { mode: "studio" | "night"; density: Densit
     if (!(scene.fog instanceof THREE.Fog)) scene.fog = new THREE.Fog(LIGHT.studio.bg.clone(), 100, 200);
     const fog = scene.fog as THREE.Fog;
     fog.color.copy(scene.background as THREE.Color);
-    const d = camera.position.length();
-    fog.near = d + FOG[density].near;
-    fog.far = d + FOG[density].far;
+    // Measured to what the camera looks at, so it also works while roaming.
+    const target = controls?.target ?? ORIGIN;
+    const d = camera.position.distanceTo(target);
+    const f = view === "explore" ? FOG.explore : FOG[density];
+    fog.near = d + f.near;
+    fog.far = d + f.far;
+    if (key.current) {
+      key.current.position.copy(target).add(KEY_OFFSET);
+      key.current.target.position.copy(target);
+      key.current.target.updateMatrixWorld();
+    }
     if (hemi.current) hemi.current.intensity += (t.hemi - hemi.current.intensity) * k;
     if (key.current) key.current.intensity += (t.key - key.current.intensity) * k;
     if (moon.current) moon.current.intensity += (t.moon - moon.current.intensity) * k;
@@ -78,7 +93,7 @@ function Lighting({ mode, density }: { mode: "studio" | "night"; density: Densit
   );
 }
 
-export default function SkylineScene({ year, login, mode, reducedMotion, onHover, onCanvas }: Props) {
+export default function SkylineScene({ year, login, mode, view, reducedMotion, onHover, onCanvas }: Props) {
   const { width, depth } = layoutCity(year);
   const density = useDensity();
   const night = mode === "night";
@@ -91,18 +106,20 @@ export default function SkylineScene({ year, login, mode, reducedMotion, onHover
       style={{ position: "absolute", inset: 0 }}
       onCreated={({ gl }) => onCanvas?.(gl.domElement)}
     >
-      <Lighting mode={mode} density={density} />
+      <Lighting mode={mode} density={density} view={view} />
       <City year={year} login={login} night={night} reducedMotion={reducedMotion} onHover={onHover} />
       <Surroundings density={density} night={night} reducedMotion={reducedMotion} />
       <Traffic density={density} night={night} reducedMotion={reducedMotion} />
       <OrbitControls
         makeDefault
-        enablePan={false}
+        enablePan={VIEW_LIMITS[view].pan}
+        screenSpacePanning={false}
+        zoomToCursor={view === "explore"}
         enableDamping
-        minDistance={10}
-        maxPolarAngle={Math.PI * 0.45}
+        minDistance={VIEW_LIMITS[view].minDistance}
+        maxPolarAngle={VIEW_LIMITS[view].maxPolar}
       />
-      <CameraRig width={width} depth={depth} reducedMotion={reducedMotion} />
+      <CameraRig width={width} depth={depth} view={view} reducedMotion={reducedMotion} />
     </Canvas>
   );
 }

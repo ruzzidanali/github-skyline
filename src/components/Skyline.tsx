@@ -11,6 +11,8 @@ import { YearTimeline } from "@/components/ui/YearTimeline";
 import type { ErrorCode } from "@/lib/skyline/errorCopy";
 import { StatsPanel } from "@/components/ui/StatsPanel";
 import { ModeToggle, type Mode } from "@/components/ui/ModeToggle";
+import { ExploreHint, ViewToggle } from "@/components/ui/ViewToggle";
+import type { View } from "@/lib/camera/explore";
 import { computeStats } from "@/lib/skyline/stats";
 import { ExportMenu } from "@/components/ui/ExportMenu";
 import { download, posterFileName, renderPoster } from "@/lib/export/poster";
@@ -49,6 +51,7 @@ export function Skyline({ initial, profile, today }: Props) {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [hovered, setHovered] = useState<Day | null>(null);
   const [mode, setMode] = useState<Mode>("studio");
+  const [view, setView] = useState<View>("board");
   const stats = useMemo(() => computeStats(year, today), [year, today]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [busy, setBusy] = useState<"poster" | "stl" | null>(null);
@@ -144,7 +147,7 @@ export function Skyline({ initial, profile, today }: Props) {
       onPointerMove={(e) => setPointer({ x: e.clientX, y: e.clientY })}
     >
       {webgl && (
-        <SkylineScene year={year} login={profile.login} mode={mode} reducedMotion={reducedMotion} onHover={setHovered} onCanvas={(c) => (canvas.current = c)} />
+        <SkylineScene year={year} login={profile.login} mode={mode} view={view} reducedMotion={reducedMotion} onHover={setHovered} onCanvas={(c) => (canvas.current = c)} />
       )}
       {webgl === false && (
         <div className="grid h-full place-items-center">
@@ -166,9 +169,11 @@ export function Skyline({ initial, profile, today }: Props) {
       </header>
 
       <footer className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 p-6 md:p-10">
+        {view === "explore" && <ExploreHint />}
         <div className="flex flex-wrap items-center justify-center gap-3">
           <YearTimeline years={years} value={year.year} loading={loading} onChange={changeYear} />
           <ModeToggle value={mode} onChange={setMode} />
+          <ViewToggle value={view} onChange={setView} />
           {webgl && <ExportMenu onPoster={exportPoster} onStl={exportStl} busy={busy} />}
           <SoundToggle on={soundOn} onToggle={toggleSound} />
         </div>

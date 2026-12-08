@@ -146,11 +146,7 @@ export function transform(src: MeshData, dx: number, dy: number, dz: number, rot
 
 export function merge(...meshes: MeshData[]): MeshData {
   const out = emptyMesh();
-  for (const m of meshes) {
-    out.positions.push(...m.positions);
-    out.normals.push(...m.normals);
-    out.colors.push(...m.colors);
-  }
+  for (const m of meshes) append(out, m);
   return out;
 }
 
@@ -177,4 +173,59 @@ export function scaleXZ(src: MeshData, k: number): MeshData {
     out.normals.push(nx / len, ny / len, nz / len);
   }
   return out;
+}
+
+/** Turn a mesh about the x axis by +90°: its y axis becomes +z (for lathed parts lying flat). */
+export function yToZ(src: MeshData): MeshData {
+  const out: MeshData = { positions: [], normals: [], colors: [...src.colors] };
+  for (let i = 0; i < src.positions.length; i += 3) {
+    out.positions.push(src.positions[i], -src.positions[i + 2], src.positions[i + 1]);
+    out.normals.push(src.normals[i], -src.normals[i + 2], src.normals[i + 1]);
+  }
+  return out;
+}
+
+/** Stretch a mesh by (kx, 1, kz) about its own axis. */
+export function stretchXZ(src: MeshData, kx: number, kz: number): MeshData {
+  const out: MeshData = { positions: [], normals: [], colors: [...src.colors] };
+  for (let i = 0; i < src.positions.length; i += 3) {
+    out.positions.push(src.positions[i] * kx, src.positions[i + 1], src.positions[i + 2] * kz);
+    const nx = src.normals[i] / kx, ny = src.normals[i + 1], nz = src.normals[i + 2] / kz;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    out.normals.push(nx / len, ny / len, nz / len);
+  }
+  return out;
+}
+
+/** A thin flat plate from any simple polygon given as [x, z] points in either order. */
+export function plate(m: MeshData, pts: [number, number][], y0: number, y1: number, color: string | V3) {
+  const cx = pts.reduce((t, p) => t + p[0], 0) / pts.length;
+  const cz = pts.reduce((t, p) => t + p[1], 0) / pts.length;
+  const sorted = [...pts].sort((a, b) => Math.atan2(a[1] - cz, a[0] - cx) - Math.atan2(b[1] - cz, b[0] - cx));
+  prism(m, sorted, y0, y1, color);
+}
+
+/** A two-sided vertical panel from a polygon given as [z, y] points, centred on x = x0, thickness t. */
+export function fin(m: MeshData, pts: [number, number][], x0: number, t: number, color: string | V3) {
+  const n = pts.length;
+  for (const side of [-1, 1]) {
+    const x = x0 + (side * t) / 2;
+    for (let i = 1; i + 1 < n; i++) {
+      const a: V3 = [x, pts[0][1], pts[0][0]];
+      const b: V3 = [x, pts[i][1], pts[i][0]];
+      const c: V3 = [x, pts[i + 1][1], pts[i + 1][0]];
+      if (side > 0) tri(m, a, b, c, color);
+      else tri(m, a, c, b, color);
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const p = pts[i];
+    const q = pts[(i + 1) % n];
+    quad(m, [x0 - t / 2, p[1], p[0]], [x0 + t / 2, p[1], p[0]], [x0 + t / 2, q[1], q[0]], [x0 - t / 2, q[1], q[0]], color);
+  }
+}
+
+/** Add `src`'s triangles to `dst` in place. */
+export function append(dst: MeshData, src: MeshData) {
+  for (const k of ["positions", "normals", "colors"] as const) for (const v of src[k]) dst[k].push(v);
 }

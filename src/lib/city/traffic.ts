@@ -2,6 +2,7 @@ import { CITY } from "@/config";
 import type { KitName } from "./kit";
 import type { Density } from "./generate";
 import { mulberry32, pick } from "./random";
+import { cityEdge, HIGHWAY_BOTTOM, HIGHWAY_HX } from "./outskirts";
 
 /** A road centre line drawn as a rectangle: centre and half extents. */
 export type Loop = { cx: number; cz: number; hx: number; hz: number };
@@ -48,7 +49,7 @@ export function carPose(loop: Loop, dir: 1 | -1, s: number): { x: number; z: num
   return { x: p.x, z: p.z, rotY: Math.atan2(-dz, dx) };
 }
 
-/** The loops cars drive: the ring road, the blocks either side, and (desktop) a big outer loop. */
+/** The loops cars drive: the ring road, the blocks either side, (desktop) a big outer loop, and the highway. */
 export function trafficLoops(density: Density): Loop[] {
   const loops: Loop[] = [
     { cx: 0, cz: 0, hx: 31, hz: 7.5 },
@@ -56,6 +57,9 @@ export function trafficLoops(density: Density): Loop[] {
     { cx: -44, cz: 0, hx: 13, hz: 20.5 },
   ];
   if (density === "full") loops.push({ cx: 0, cz: 0, hx: 70, hz: 33.5 });
+  // The highway: down from the city's outer street to the outskirts and back.
+  const edge = cityEdge(density);
+  loops.push({ cx: 0, cz: (edge + HIGHWAY_BOTTOM) / 2, hx: HIGHWAY_HX, hz: (edge - HIGHWAY_BOTTOM) / 2 });
   return loops;
 }
 

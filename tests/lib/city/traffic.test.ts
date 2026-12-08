@@ -86,8 +86,9 @@ describe("makeTraffic", () => {
     }
   });
 
-  it("keeps phone loops inside the phone city", () => {
+  it("keeps phone loops inside the phone city, apart from the highway", () => {
     for (const c of makeTraffic("lite")) {
+      if (c.loop.cz + c.loop.hz <= -33.5 + 1e-6 && c.loop.cz - c.loop.hz < -60) continue; // highway
       expect(Math.abs(c.loop.cx) + c.loop.hx).toBeLessThanOrEqual(57);
       expect(Math.abs(c.loop.cz) + c.loop.hz).toBeLessThanOrEqual(33.5);
     }

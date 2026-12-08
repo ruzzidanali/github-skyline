@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { gsap } from "gsap";
@@ -10,6 +10,8 @@ import { createGlowUniforms } from "./cityNight";
 import { KitBoundary, KitModels } from "./Kit";
 import { Landmarks, SpecialBuildings } from "./Landmarks";
 import { Nature } from "./Nature";
+import { Outskirts } from "./Outskirts";
+import { Instances, unitBox, Y, type Item } from "./instances";
 
 /** Phones get a smaller city with fewer cars. */
 export function useDensity(): Density {
@@ -18,44 +20,6 @@ export function useDensity(): Density {
   );
   return density;
 }
-
-/** One box per item, all drawn in a single call. `y` is the base. */
-export type Item = { x: number; y: number; z: number; w: number; h: number; d: number; color: string };
-
-const dummy = new THREE.Object3D();
-const color = new THREE.Color();
-/** City meshes never take pointer events, so tooltips stay on the board. */
-const noRaycast = () => null;
-
-export function unitBox(): THREE.BoxGeometry {
-  const g = new THREE.BoxGeometry(1, 1, 1);
-  g.translate(0, 0.5, 0);
-  return g;
-}
-
-export function Instances({ items, geometry, material, receive = true }: { items: Item[]; geometry: THREE.BufferGeometry; material: THREE.Material; receive?: boolean }) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => {
-    const m = mesh.current;
-    if (!m) return;
-    items.forEach((it, i) => {
-      dummy.position.set(it.x, it.y, it.z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(it.w, it.h, it.d);
-      dummy.updateMatrix();
-      m.setMatrixAt(i, dummy.matrix);
-      m.setColorAt(i, color.set(it.color));
-    });
-    m.instanceMatrix.needsUpdate = true;
-    if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    m.computeBoundingSphere();
-  }, [items]);
-  if (items.length === 0) return null;
-  return <instancedMesh ref={mesh} args={[geometry, material, items.length]} receiveShadow={receive} raycast={noRaycast} />;
-}
-
-/** Ground-level layer heights, from the city floor up. Buildings stand on the kerb (`lot`). */
-export const Y = { ground: 0.002, road: 0.004, marking: 0.025, plaza: 0.004, pavement: 0.004, lot: 0.084 };
 
 type Props = { density: Density; night: boolean; reducedMotion: boolean };
 
@@ -115,6 +79,7 @@ export function Surroundings({ density, night, reducedMotion }: Props) {
       <Nature nature={plan.nature} uniforms={uniforms} reducedMotion={reducedMotion} y={0} />
       <Landmarks landmarks={plan.landmarks} uniforms={uniforms} y={Y.lot} />
       <SpecialBuildings specials={plan.specials} uniforms={uniforms} y={Y.lot} />
+      <Outskirts density={density} uniforms={uniforms} reducedMotion={reducedMotion} />
       <KitBoundary>
         <Suspense fallback={null}>
           <KitModels items={plan.kit} uniforms={uniforms} y={Y.lot} />
