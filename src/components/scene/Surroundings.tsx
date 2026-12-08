@@ -7,10 +7,13 @@ import { gsap } from "gsap";
 import { CITY_PALETTE, SCENE } from "@/config";
 import { generateCity, type Density } from "@/lib/city/generate";
 import { createGlowUniforms } from "./cityNight";
+import { env } from "@/lib/env/store";
 import { KitBoundary, KitModels } from "./Kit";
 import { Landmarks, SpecialBuildings } from "./Landmarks";
 import { Nature } from "./Nature";
 import { Outskirts } from "./Outskirts";
+import { Transit } from "./Transit";
+import { People } from "./People";
 import { Instances, unitBox, Y, type Item } from "./instances";
 
 /** Phones get a smaller city with fewer cars. */
@@ -50,8 +53,11 @@ export function Surroundings({ density, night, reducedMotion }: Props) {
   );
 
   // Street lamps glow with the night fade.
+  // Wet roads in the rain: shinier, a touch metallic, so the lights reflect.
   useFrame(() => {
     mat.lampGlow.emissiveIntensity = uniforms.uNight.value * 2.2;
+    mat.flat.roughness = 0.95 - 0.55 * env.rain;
+    mat.flat.metalness = 0.2 * env.rain;
   });
 
   const layers = useMemo(() => {
@@ -80,6 +86,8 @@ export function Surroundings({ density, night, reducedMotion }: Props) {
       <Landmarks landmarks={plan.landmarks} uniforms={uniforms} y={Y.lot} />
       <SpecialBuildings specials={plan.specials} uniforms={uniforms} y={Y.lot} />
       <Outskirts density={density} uniforms={uniforms} reducedMotion={reducedMotion} />
+      <Transit density={density} uniforms={uniforms} reducedMotion={reducedMotion} />
+      <People plan={plan} density={density} reducedMotion={reducedMotion} />
       <KitBoundary>
         <Suspense fallback={null}>
           <KitModels items={plan.kit} uniforms={uniforms} y={Y.lot} />

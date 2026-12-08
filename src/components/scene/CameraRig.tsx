@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { gsap } from "gsap";
 import { clampToMap, keyRole, keyStep, VIEW_LIMITS, type Keys, type View } from "@/lib/camera/explore";
+import { listener } from "@/lib/sound/zones";
 
 /** Camera looks at the model from the front and slightly above. */
 const DIRECTION = new THREE.Vector3(0, 0.55, 1).normalize();
@@ -89,6 +90,12 @@ export function CameraRig({ width, depth, view, reducedMotion }: { width: number
   }, [view]);
 
   useFrame((_, dt) => {
+    // Tell the soundscape where we are looking and how close we are.
+    if (controls) {
+      listener.x = controls.target.x;
+      listener.z = controls.target.z;
+      listener.distance = camera.position.distanceTo(controls.target);
+    }
     if (view !== "explore" || !controls) return;
     const t = controls.target;
     const step = keyStep(keys.current, t.x - camera.position.x, t.z - camera.position.z, camera.position.distanceTo(t), Math.min(dt, 0.1));

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { KIT } from "@/lib/city/kit";
-import { carPose, makeTraffic, perimeter, LANE_OFFSET, type Loop } from "@/lib/city/traffic";
+import { BIKE_OFFSET, carPose, makeBikes, makeTraffic, perimeter, LANE_OFFSET, type Loop } from "@/lib/city/traffic";
 
 /** Distance from point to the loop's rectangle outline, and which side of travel it sits on. */
-function sideOf(loop: Loop, dir: 1 | -1, s: number) {
-  const p = carPose(loop, dir, s);
-  const q = carPose(loop, dir, s + 0.01);
+function sideOf(loop: Loop, dir: 1 | -1, s: number, offset = LANE_OFFSET) {
+  const p = carPose(loop, dir, s, offset);
+  const q = carPose(loop, dir, s + 0.01, offset);
   const dx = q.x - p.x;
   const dz = q.z - p.z;
   const onX = Math.abs(Math.abs(p.x - loop.cx) - loop.hx);
@@ -64,8 +64,13 @@ describe("makeTraffic", () => {
 
   it("uses real car models, including taxis", () => {
     const cars = makeTraffic("full");
-    for (const c of cars) expect(KIT[c.model].file).toBe("cars");
+    for (const c of cars) if (c.model !== "bus") expect(KIT[c.model].file).toBe("cars");
     expect(cars.some((c) => c.model === "taxi")).toBe(true);
+  });
+
+  it("includes buses and the emergency services", () => {
+    const models = new Set(makeTraffic("full").map((c) => c.model));
+    for (const m of ["bus", "police", "ambulance", "firetruck"]) expect(models.has(m as never)).toBe(true);
   });
 
   it("spaces cars in the same lane at least 2 apart", () => {
@@ -92,5 +97,32 @@ describe("makeTraffic", () => {
       expect(Math.abs(c.loop.cx) + c.loop.hx).toBeLessThanOrEqual(57);
       expect(Math.abs(c.loop.cz) + c.loop.hz).toBeLessThanOrEqual(33.5);
     }
+  });
+});
+
+describe("motorcycles", () => {
+  it("has 30 on desktop and 12 on phones", () => {
+    expect(makeBikes("full")).toHaveLength(30);
+    expect(makeBikes("lite")).toHaveLength(12);
+  });
+
+  it("keeps left, near the kerb and clear of the cars' line", () => {
+    const loop: Loop = { cx: 0, cz: 0, hx: 31, hz: 7.5 };
+    for (const dir of [1, -1] as const) {
+      for (let s = 3; s < perimeter(loop); s += 7.1) {
+        const p = carPose(loop, dir, s, BIKE_OFFSET);
+        if (Math.abs(Math.abs(p.x) - loop.hx) < 2.5 && Math.abs(Math.abs(p.z) - loop.hz) < 2.5) continue;
+        const r = sideOf(loop, dir, s, BIKE_OFFSET);
+        expect(r.left).toBe(true);
+        expect(r.dist).toBeCloseTo(BIKE_OFFSET, 3);
+        // A car is about 0.57 wide on the lane centre; a bike 0.2 wide on its line.
+        expect(BIKE_OFFSET - 0.1 - (LANE_OFFSET + 0.57 / 2)).toBeGreaterThan(0.05);
+        expect(BIKE_OFFSET + 0.1).toBeLessThan(1.5); // still on the road
+      }
+    }
+  });
+
+  it("is deterministic", () => {
+    expect(makeBikes("full")).toEqual(makeBikes("full"));
   });
 });

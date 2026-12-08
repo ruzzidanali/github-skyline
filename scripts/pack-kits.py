@@ -14,7 +14,7 @@ import sys
 import numpy as np
 
 KITS = {
-    "cars": ("car", ["sedan", "taxi", "suv", "van", "police", "hatchback-sports", "delivery", "race", "race-future"]),
+    "cars": ("car", ["sedan", "taxi", "suv", "van", "police", "hatchback-sports", "delivery", "race", "race-future", "ambulance", "firetruck", "garbage-truck", "truck"]),
     "shops": (
         "com",
         [f"building-{c}" for c in "abcdefgh"]
@@ -86,7 +86,7 @@ def merged(path):
                 nm = accessor(doc, binary, at["NORMAL"]).astype(float) @ np.linalg.inv(m[:3, :3])
                 nm /= np.linalg.norm(nm, axis=1, keepdims=True) + 1e-12
                 t = accessor(doc, binary, at["TEXCOORD_0"]).astype(float)
-                ix = accessor(doc, binary, prim["indices"]).ravel() if "indices" in prim else np.arange(len(p))
+                ix = accessor(doc, binary, prim["indices"]).ravel().astype(np.int64) if "indices" in prim else np.arange(len(p))
                 pos.append(p), nor.append(nm), uv.append(t), idx.append(ix + count)
                 count += len(p)
         for c in node.get("children", []):
