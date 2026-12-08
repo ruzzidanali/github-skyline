@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { KIT } from "@/lib/city/kit";
 import { carPose, makeTraffic, perimeter, LANE_OFFSET, type Loop } from "@/lib/city/traffic";
 
 /** Distance from point to the loop's rectangle outline, and which side of travel it sits on. */
@@ -59,6 +60,12 @@ describe("makeTraffic", () => {
 
   it("is deterministic", () => {
     expect(makeTraffic("full")).toEqual(makeTraffic("full"));
+  });
+
+  it("uses real car models, including taxis", () => {
+    const cars = makeTraffic("full");
+    for (const c of cars) expect(KIT[c.model].file).toBe("cars");
+    expect(cars.some((c) => c.model === "taxi")).toBe(true);
   });
 
   it("spaces cars in the same lane at least 2 apart", () => {

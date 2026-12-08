@@ -31,12 +31,14 @@ export const CITY = {
   road: 3,
   pavement: 0.6,
   nearCap: 3,
-  maxHeight: 10,
+  /** Kit towers stay under the landmarks, which stay under the board. */
+  maxHeight: 3.5,
   cars: { full: 40, lite: 16 },
   extent: { full: { x: 83, z: 59.5 }, lite: { x: 57, z: 33.5 } },
 } as const;
 
 export const CITY_PALETTE = {
+  // Code-made buildings (school, mall, mosque, hospital) and landmark podiums.
   facades: ["#D9825B", "#9FD3B9", "#F2D27A", "#8EC3E6", "#F08C7E", "#A9C29A", "#F1E6CF", "#C9A7D8"],
   roofs: ["#8C4B3A", "#5E7F73", "#B5893C", "#4F6D8A", "#A2524A", "#6B7F5E"],
   cars: ["#E4513F", "#2F6FB3", "#F3C443", "#3FA27A", "#FFFFFF", "#22252A", "#F28A3A", "#7FB7E0"],

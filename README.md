@@ -10,7 +10,7 @@ light plinth, soft studio shadows, and a night mode where busy days light up.
 
 - **3D city of contributions**: about 365 buildings drawn as a single instanced mesh (one draw call).
 - **Rise and morph**: the city builds itself week by week; switching years morphs each building to its new height.
-- **A living city around the board**: a seeded low-poly town of shophouses, houses, offices, parks and car parks, with cars driving on the left. Scenery only: the white board in the middle is the data. Phones get a lighter version.
+- **A stylised Kuala Lumpur around the board**: the Petronas Twin Towers in KLCC Park, Merdeka 118, TRX Exchange 106 and KL Tower on Bukit Nanas, modelled in code and kept below the board's tallest tower. Around them are a school, a hospital, a mall and a mosque, shophouses and homes, an office district, parks, lakes, a fountain and a waterfall. Cars drive on the left. All of it is scenery: the white board in the middle is the data. Phones get a lighter version.
 - **Hover** any building for its date and count.
 - **Stats**: total, active days, longest and current streak, best day, busiest weekday, top languages.
 - **Studio / Night**: a custom shader adds lit windows; busier days have more lights on.
@@ -51,3 +51,7 @@ github.com/settings/personal-access-tokens with **Public repositories (read-only
 access and no extra permissions. It is only used on the server.
 
 The username lives in `src/config.ts` (`GITHUB_LOGIN`).
+
+## Credits
+
+City buildings, homes, trees and cars are from Kenney's City Kit (Commercial), City Kit (Suburban) and Car Kit, released under CC0 (www.kenney.nl). `scripts/pack-kits.py` packs the models used into `public/models/`.

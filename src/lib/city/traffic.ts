@@ -1,4 +1,5 @@
-import { CITY, CITY_PALETTE } from "@/config";
+import { CITY } from "@/config";
+import type { KitName } from "./kit";
 import type { Density } from "./generate";
 import { mulberry32, pick } from "./random";
 
@@ -6,7 +7,10 @@ import { mulberry32, pick } from "./random";
 export type Loop = { cx: number; cz: number; hx: number; hz: number };
 
 /** dir 1 drives the outer lane clockwise (seen from above), -1 the inner lane the other way. */
-export type Car = { loop: Loop; dir: 1 | -1; offset: number; speed: number; color: string };
+export type Car = { loop: Loop; dir: 1 | -1; offset: number; speed: number; model: KitName };
+
+/** Mostly private cars, plenty of taxis, the odd van, police car and lorry. */
+const MODELS: KitName[] = ["sedan", "sedan", "suv", "hatchback-sports", "taxi", "taxi", "van", "suv", "police", "delivery"];
 
 /** Distance from the road's centre line to the middle of a lane. */
 export const LANE_OFFSET = CITY.road / 4;
@@ -70,7 +74,7 @@ export function makeTraffic(density: Density): Car[] {
     const phase = rng() * P;
     const speed = 2.2 + rng() * 1.4;
     for (let k = 0; k < n; k++) {
-      cars.push({ ...lane, offset: (phase + (k * P) / n) % P, speed, color: pick(rng, CITY_PALETTE.cars) });
+      cars.push({ ...lane, offset: (phase + (k * P) / n) % P, speed, model: pick(rng, MODELS) });
     }
   });
   return cars;
