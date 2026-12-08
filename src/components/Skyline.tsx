@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { gsap } from "gsap";
 import type { Day, Profile, YearData } from "@/lib/skyline/types";
 import { FlatGraph } from "@/components/ui/FlatGraph";
@@ -9,6 +9,9 @@ import { ErrorPanel } from "@/components/ui/ErrorPanel";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { YearTimeline } from "@/components/ui/YearTimeline";
 import type { ErrorCode } from "@/lib/skyline/errorCopy";
+import { StatsPanel } from "@/components/ui/StatsPanel";
+import { ModeToggle, type Mode } from "@/components/ui/ModeToggle";
+import { computeStats } from "@/lib/skyline/stats";
 
 const SkylineScene = dynamic(() => import("@/components/scene/SkylineScene"), { ssr: false });
 
@@ -23,7 +26,7 @@ function hasWebGL(): boolean {
   }
 }
 
-export function Skyline({ initial, profile }: Props) {
+export function Skyline({ initial, profile, today }: Props) {
   const [year, setYear] = useState(initial);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<{ code: ErrorCode; year: number } | null>(null);
@@ -32,6 +35,8 @@ export function Skyline({ initial, profile }: Props) {
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [hovered, setHovered] = useState<Day | null>(null);
+  const [mode, setMode] = useState<Mode>("studio");
+  const stats = useMemo(() => computeStats(year, today), [year, today]);
   const totalEl = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -73,11 +78,13 @@ export function Skyline({ initial, profile }: Props) {
 
   return (
     <main
-      className="relative h-svh w-full overflow-hidden bg-paper"
+      className={`relative h-svh w-full overflow-hidden transition-colors duration-700 ${
+        mode === "night" ? "bg-night text-paper" : "bg-paper text-ink"
+      }`}
       onPointerMove={(e) => setPointer({ x: e.clientX, y: e.clientY })}
     >
       {webgl && (
-        <SkylineScene year={year} login={profile.login} reducedMotion={reducedMotion} onHover={setHovered} />
+        <SkylineScene year={year} login={profile.login} mode={mode} reducedMotion={reducedMotion} onHover={setHovered} />
       )}
       {webgl === false && (
         <div className="grid h-full place-items-center">
@@ -93,14 +100,21 @@ export function Skyline({ initial, profile }: Props) {
         <div className="text-right">
           <p className="font-serif text-6xl font-light leading-none md:text-8xl">{year.year}</p>
           <p className="mt-2 font-mono text-sm text-muted">
-            <span ref={totalEl} className="tabular-nums text-ink">0</span> contributions
+            <span ref={totalEl} className="tabular-nums">0</span> contributions
           </p>
         </div>
       </header>
 
       <footer className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 p-6 md:p-10">
-        <YearTimeline years={years} value={year.year} loading={loading} onChange={changeYear} />
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <YearTimeline years={years} value={year.year} loading={loading} onChange={changeYear} />
+          <ModeToggle value={mode} onChange={setMode} />
+        </div>
       </footer>
+
+      <aside className="absolute bottom-28 left-6 hidden md:block lg:left-10">
+        <StatsPanel stats={stats} languages={profile.languages} year={year.year} />
+      </aside>
 
       {error && (
         <div className="absolute inset-x-0 top-1/3 px-6">

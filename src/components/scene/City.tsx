@@ -7,6 +7,7 @@ import { Text } from "@react-three/drei";
 import { gsap } from "gsap";
 import { PALETTE, SCENE } from "@/config";
 import { layoutCity, morphTargets, type MorphEntry } from "@/lib/skyline/layout";
+import { applyNightWindows, createNightUniforms } from "./nightMaterial";
 import type { Day, YearData } from "@/lib/skyline/types";
 
 /** Enough instances for two years' union of grid positions (54 week columns × 7 days). */
@@ -20,6 +21,7 @@ const HOVER = new THREE.Color("#D3DCE3");
 type Props = {
   year: YearData;
   login: string;
+  night: boolean;
   reducedMotion: boolean;
   onHover: (day: Day | null) => void;
 };
@@ -29,7 +31,7 @@ type Props = {
  * rises week by week; later years morph each grid position from its current
  * height to the new one.
  */
-export function City({ year, login, reducedMotion, onHover }: Props) {
+export function City({ year, login, night, reducedMotion, onHover }: Props) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const layout = useMemo(() => layoutCity(year), [year]);
   const [entries, setEntries] = useState<MorphEntry[]>([]);
@@ -40,8 +42,24 @@ export function City({ year, login, reducedMotion, onHover }: Props) {
   const geometry = useMemo(() => {
     const g = new THREE.BoxGeometry(SCENE.footprint, 1, SCENE.footprint);
     g.translate(0, 0.5, 0); // scale from the plinth up
+    g.setAttribute("aActivity", new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY), 1));
     return g;
   }, []);
+
+  const uniforms = useMemo(createNightUniforms, []);
+  const material = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.88, metalness: 0 });
+    applyNightWindows(m, uniforms);
+    return m;
+  }, [uniforms]);
+
+  // Fade the windows in and out
+  useEffect(() => {
+    const tween = gsap.to(uniforms.uNight, { value: night ? 1 : 0, duration: reducedMotion ? 0 : 0.8, ease: "power2.inOut" });
+    return () => {
+      tween.kill();
+    };
+  }, [night, reducedMotion, uniforms]);
 
   const paint = useCallback((list: MorphEntry[]) => {
     const m = mesh.current;
@@ -79,6 +97,11 @@ export function City({ year, login, reducedMotion, onHover }: Props) {
     setEntries(list);
     hovered.current = null;
     paint(list);
+
+    // Window activity per building: busier days light more windows at night
+    const activity = geometry.getAttribute("aActivity") as THREE.InstancedBufferAttribute;
+    list.forEach((e, i) => activity.setX(i, e.day ? Math.min(1, e.day.count / layout.max) : 0));
+    activity.needsUpdate = true;
 
     const isRise = first.current;
     first.current = false;
@@ -131,13 +154,12 @@ export function City({ year, login, reducedMotion, onHover }: Props) {
     <group>
       <instancedMesh
         ref={mesh}
-        args={[geometry, undefined, CAPACITY]}
+        args={[geometry, material, CAPACITY]}
         castShadow
         receiveShadow
         onPointerMove={onMove}
         onPointerOut={onOut}
       >
-        <meshStandardMaterial color="#ffffff" roughness={0.88} metalness={0} />
       </instancedMesh>
 
       {/* Plinth */}
