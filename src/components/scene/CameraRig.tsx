@@ -26,7 +26,7 @@ export function CameraRig({ width, depth, reducedMotion }: { width: number; dept
   useEffect(() => {
     const d = fitDistance(width, depth, camera.fov, size.width / Math.max(1, size.height));
     const end = DIRECTION.clone().multiplyScalar(d);
-    if (controls) controls.maxDistance = d * 1.6;
+    if (controls) controls.maxDistance = d * 3; // pull back to see the whole city
 
     if (flown.current || reducedMotion) {
       if (!flown.current) camera.position.copy(end);

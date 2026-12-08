@@ -9,6 +9,9 @@ import { layoutCity } from "@/lib/skyline/layout";
 import type { Day, YearData } from "@/lib/skyline/types";
 import { City } from "./City";
 import { CameraRig } from "./CameraRig";
+import { Surroundings, useDensity } from "./Surroundings";
+import { Traffic } from "./Traffic";
+import type { Density } from "@/lib/city/generate";
 
 type Props = {
   year: YearData;
@@ -19,15 +22,19 @@ type Props = {
   onCanvas?: (canvas: HTMLCanvasElement) => void;
 };
 
-/** The architect's model: white city on a light plinth under a warm studio key light. */
+/** The white board in the middle of a coloured city, under a warm studio key light. */
 const LIGHT = {
   studio: { bg: new THREE.Color(PALETTE.background), hemi: 1.1, key: 2.4, moon: 0 },
   night: { bg: new THREE.Color(PALETTE.nightBackground), hemi: 0.08, key: 0.12, moon: 0.45 },
 };
 
-/** Eases background and lights toward the current mode every frame. */
-function Lighting({ mode }: { mode: "studio" | "night" }) {
+/** How far past the camera's focus the fog starts and where it fully hides the city. */
+const FOG = { full: { near: 30, far: 120 }, lite: { near: 20, far: 80 } };
+
+/** Eases background, fog and lights toward the current mode every frame. */
+function Lighting({ mode, density }: { mode: "studio" | "night"; density: Density }) {
   const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
   const hemi = useRef<THREE.HemisphereLight>(null);
   const key = useRef<THREE.DirectionalLight>(null);
   const moon = useRef<THREE.DirectionalLight>(null);
@@ -36,6 +43,13 @@ function Lighting({ mode }: { mode: "studio" | "night" }) {
     const k = 1 - Math.exp(-dt * 4);
     if (!(scene.background instanceof THREE.Color)) scene.background = LIGHT.studio.bg.clone();
     (scene.background as THREE.Color).lerp(t.bg, k);
+    // Fog follows the camera's distance, so the city's edge fades out at any zoom.
+    if (!(scene.fog instanceof THREE.Fog)) scene.fog = new THREE.Fog(LIGHT.studio.bg.clone(), 100, 200);
+    const fog = scene.fog as THREE.Fog;
+    fog.color.copy(scene.background as THREE.Color);
+    const d = camera.position.length();
+    fog.near = d + FOG[density].near;
+    fog.far = d + FOG[density].far;
     if (hemi.current) hemi.current.intensity += (t.hemi - hemi.current.intensity) * k;
     if (key.current) key.current.intensity += (t.key - key.current.intensity) * k;
     if (moon.current) moon.current.intensity += (t.moon - moon.current.intensity) * k;
@@ -49,13 +63,13 @@ function Lighting({ mode }: { mode: "studio" | "night" }) {
         intensity={2.4}
         color="#FFF4E5"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={density === "full" ? [4096, 4096] : [2048, 2048]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.02}
-        shadow-camera-left={-40}
-        shadow-camera-right={40}
-        shadow-camera-top={24}
-        shadow-camera-bottom={-24}
+        shadow-camera-left={-60}
+        shadow-camera-right={60}
+        shadow-camera-top={36}
+        shadow-camera-bottom={-36}
         shadow-camera-near={1}
         shadow-camera-far={140}
       />
@@ -66,17 +80,21 @@ function Lighting({ mode }: { mode: "studio" | "night" }) {
 
 export default function SkylineScene({ year, login, mode, reducedMotion, onHover, onCanvas }: Props) {
   const { width, depth } = layoutCity(year);
+  const density = useDensity();
+  const night = mode === "night";
   return (
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ position: [0, 60, 40], fov: 30, near: 0.5, far: 600 }}
+      camera={{ position: [0, 60, 40], fov: 30, near: 0.5, far: 1200 }}
       gl={{ antialias: true, preserveDrawingBuffer: true }}
       style={{ position: "absolute", inset: 0 }}
       onCreated={({ gl }) => onCanvas?.(gl.domElement)}
     >
-      <Lighting mode={mode} />
-      <City year={year} login={login} night={mode === "night"} reducedMotion={reducedMotion} onHover={onHover} />
+      <Lighting mode={mode} density={density} />
+      <City year={year} login={login} night={night} reducedMotion={reducedMotion} onHover={onHover} />
+      <Surroundings density={density} night={night} reducedMotion={reducedMotion} />
+      <Traffic density={density} night={night} reducedMotion={reducedMotion} />
       <OrbitControls
         makeDefault
         enablePan={false}

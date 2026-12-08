@@ -10,6 +10,7 @@ light plinth, soft studio shadows, and a night mode where busy days light up.
 
 - **3D city of contributions**: about 365 buildings drawn as a single instanced mesh (one draw call).
 - **Rise and morph**: the city builds itself week by week; switching years morphs each building to its new height.
+- **A living city around the board**: a seeded low-poly town of shophouses, houses, offices, parks and car parks, with cars driving on the left. Scenery only: the white board in the middle is the data. Phones get a lighter version.
 - **Hover** any building for its date and count.
 - **Stats**: total, active days, longest and current streak, best day, busiest weekday, top languages.
 - **Studio / Night**: a custom shader adds lit windows; busier days have more lights on.
