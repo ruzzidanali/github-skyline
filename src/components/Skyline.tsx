@@ -18,7 +18,15 @@ import { SoundToggle } from "@/components/ui/SoundToggle";
 import { createAmbience, levelFor, type Ambience } from "@/lib/sound/ambience";
 import { scaleMax } from "@/lib/skyline/heights";
 
-const SkylineScene = dynamic(() => import("@/components/scene/SkylineScene"), { ssr: false });
+const SkylineScene = dynamic(() => import("@/components/scene/SkylineScene"), {
+  ssr: false,
+  // While three.js loads: the plinth silhouette
+  loading: () => (
+    <div className="absolute inset-0 grid place-items-center">
+      <div className="h-3 w-[min(80vw,900px)] animate-pulse rounded-sm bg-plinth shadow-[0_18px_40px_-18px_rgba(0,0,0,0.25)]" />
+    </div>
+  ),
+});
 
 type Props = { initial: YearData; profile: Profile; today: string };
 
