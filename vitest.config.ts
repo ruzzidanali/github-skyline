@@ -4,7 +4,7 @@ import path from "node:path";
 
 // Vercel builds run with NODE_ENV=production, which loads React's production build (no act()).
 // Tests always use the development build. Set before Vitest spawns its workers.
-process.env.NODE_ENV = "test";
+(process.env as Record<string, string>).NODE_ENV = "test";
 
 export default defineConfig({
   plugins: [react()],
