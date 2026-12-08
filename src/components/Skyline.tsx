@@ -14,6 +14,9 @@ import { ModeToggle, type Mode } from "@/components/ui/ModeToggle";
 import { computeStats } from "@/lib/skyline/stats";
 import { ExportMenu } from "@/components/ui/ExportMenu";
 import { download, posterFileName, renderPoster } from "@/lib/export/poster";
+import { SoundToggle } from "@/components/ui/SoundToggle";
+import { createAmbience, levelFor, type Ambience } from "@/lib/sound/ambience";
+import { scaleMax } from "@/lib/skyline/heights";
 
 const SkylineScene = dynamic(() => import("@/components/scene/SkylineScene"), { ssr: false });
 
@@ -41,6 +44,30 @@ export function Skyline({ initial, profile, today }: Props) {
   const stats = useMemo(() => computeStats(year, today), [year, today]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [busy, setBusy] = useState<"poster" | "stl" | null>(null);
+
+  // Ambient sound: follows the hovered day, or the year's average day when nothing is hovered
+  const [soundOn, setSoundOn] = useState(false);
+  const ambience = useRef<Ambience | null>(null);
+  const max = useMemo(() => scaleMax(year.days), [year]);
+  const restingLevel = useMemo(
+    () => levelFor(year.days.length ? year.total / Math.max(1, stats.activeDays) : 0, max),
+    [year, stats.activeDays, max],
+  );
+  const toggleSound = (ctx: AudioContext) => {
+    if (soundOn) {
+      ambience.current?.stop();
+      ambience.current = null;
+      setSoundOn(false);
+    } else {
+      ambience.current = createAmbience(ctx);
+      ambience.current.start(restingLevel);
+      setSoundOn(true);
+    }
+  };
+  useEffect(() => {
+    ambience.current?.setLevel(hovered ? levelFor(hovered.count, max) : restingLevel);
+  }, [hovered, max, restingLevel]);
+  useEffect(() => () => ambience.current?.stop(), []);
 
   const exportPoster = async () => {
     if (!canvas.current) return;
@@ -135,6 +162,7 @@ export function Skyline({ initial, profile, today }: Props) {
           <YearTimeline years={years} value={year.year} loading={loading} onChange={changeYear} />
           <ModeToggle value={mode} onChange={setMode} />
           {webgl && <ExportMenu onPoster={exportPoster} onStl={exportStl} busy={busy} />}
+          <SoundToggle on={soundOn} onToggle={toggleSound} />
         </div>
       </footer>
 
